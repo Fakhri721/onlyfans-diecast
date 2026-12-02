@@ -25,7 +25,7 @@ if (isset($_SESSION['is_logged_in'])) {
         $is_sender = ($row['sender_id'] == $user_id);
         $align = $is_sender ? 'ms-auto text-end' : '';
         $bg = $is_sender ? 'bg-primary text-white' : 'bg-white border text-dark';
-        $sender_name = $is_sender ? 'Lu' : 'Lawan Bicara';
+        $sender_name = $is_sender ? 'Anda' : ($_SESSION['role'] == 'admin' ? 'Kolektor' : 'Only Fans Diecast');
 
         echo "<div class='mb-3 w-75 $align'>
                 <div class='$bg p-2 rounded-3 shadow-sm d-inline-block text-start' style='font-size: 0.9rem;'>{$row['message']}</div>

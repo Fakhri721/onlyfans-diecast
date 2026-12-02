@@ -193,7 +193,10 @@ if (isset($_SESSION['id_user'])) {
                 <form action="proses_checkout.php" method="POST">
                     <div class="modal-body p-4">
                         <input type="hidden" name="id_produk" value="<?= $produk['id_produk']; ?>">
-                        <input type="hidden" name="harga_beli" value="<?= $produk['harga_lowest_ask']; ?>">
+                        <input type="hidden" name="harga_beli" id="inputHargaBeli" value="<?= $produk['harga_lowest_ask']; ?>">
+                        <input type="hidden" name="kurir" value="JNT">
+                        <input type="hidden" name="ongkir" id="inputOngkir" value="0">
+                        <input type="hidden" name="total_tagihan" id="inputTotalTagihan" value="<?= $produk['harga_lowest_ask']; ?>">
 
                         <div class="mb-3">
                             <label class="form-label fw-bold small text-muted">Barang yang dibeli</label>
@@ -201,38 +204,49 @@ if (isset($_SESSION['id_user'])) {
                         </div>
 
                         <div class="mb-3">
-                            <label class="form-label fw-bold small text-muted">Alamat Pengiriman</label>
-                            <textarea name="alamat" class="form-control bg-light border-0" rows="3" placeholder="Masukin alamat lengkap lu (Jalan, RT/RW, Kec, Kota, Kode Pos)" required></textarea>
+                            <label class="form-label fw-bold small text-muted">Alamat Lengkap Pengiriman</label>
+                            <textarea name="alamat" class="form-control bg-light border-0" rows="2" placeholder="Jalan, RT/RW, Kel, Kec, Kota, Kode Pos" required></textarea>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label fw-bold small text-muted">Ekspedisi Pengiriman</label>
+                            <input type="text" class="form-control bg-light border-0 fw-bold text-danger" value="J&T Express (Reguler • Estimasi 2-3 Hari)" readonly>
                         </div>
 
                         <div class="mb-4">
-                            <label class="form-label fw-bold small text-muted">Pilih Kurir Pengiriman</label>
-                            <select name="kurir" class="form-select bg-light border-0" required>
-                                <option value="" disabled selected>Pilih jasa ekspedisi...</option>
-                                <option value="JNT">J&T Express</option>
-                                <option value="JNE">JNE Reguler</option>
-                                <option value="LION PARCEL">Lion Parcel</option>
-                                <option value="WAHANA">Wahana Express</option>
+                            <label class="form-label fw-bold small text-muted">Zona Wilayah Tujuan (Hitung Ongkir Otomatis)</label>
+                            <select id="pilihZona" class="form-select bg-light border-0 fw-semibold" onchange="hitungTotalCheckout()" required>
+                                <option value="" disabled selected>Pilih zona tujuan pengiriman...</option>
+                                <option value="10000">Jabodetabek — Rp 10.000</option>
+                                <option value="18000">Pulau Jawa (Luar Jabodetabek) — Rp 18.000</option>
+                                <option value="30000">Luar Pulau Jawa — Rp 30.000</option>
                             </select>
                         </div>
 
-                        <div class="d-flex justify-content-between align-items-center mb-4 p-3 bg-light rounded-3 border">
-                            <div>
-                                <span class="text-muted small fw-bold d-block">Harga Barang:</span>
-                                <span class="text-warning small fw-bold">*Belum termasuk ongkir</span>
+                        <div class="p-3 bg-light rounded-3 border mb-4">
+                            <div class="d-flex justify-content-between small mb-1">
+                                <span class="text-muted">Harga Diecast:</span>
+                                <span class="fw-semibold">Rp <?= number_format($produk['harga_lowest_ask'], 0, ',', '.'); ?></span>
                             </div>
-                            <span class="fs-5 fw-bold text-success">Rp <?= number_format($produk['harga_lowest_ask'], 0, ',', '.'); ?></span>
+                            <div class="d-flex justify-content-between small mb-2 pb-2 border-bottom">
+                                <span class="text-muted">Ongkir J&T Express:</span>
+                                <span id="labelOngkir" class="fw-bold text-primary">Pilih zona dulu</span>
+                            </div>
+                            <div class="d-flex justify-content-between align-items-center">
+                                <span class="fw-bold text-dark">Total Bayar:</span>
+                                <span id="labelTotal" class="fs-5 fw-bold text-success">Rp <?= number_format($produk['harga_lowest_ask'], 0, ',', '.'); ?></span>
+                            </div>
                         </div>
 
                         <button type="submit" class="btn btn-dark w-100 rounded-pill py-3 fw-bold">
-                            <i class="fa-solid fa-truck-fast me-2"></i> Lanjut ke Pengiriman
+                            <i class="fa-solid fa-qrcode me-2"></i> Checkout & Bayar QRIS Sekarang
                         </button>
                     </div>
                 </form>
             </div>
         </div>
     </div>
-    
+
     <div class="modal fade" id="bidModal" tabindex="-1" aria-hidden="true">
       <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content rounded-4 border-0 shadow-lg">
@@ -375,6 +389,18 @@ if (isset($_SESSION['id_user'])) {
                 }
             });
         }
+
+    function hitungTotalCheckout() {
+            const hargaBeli = parseInt(document.getElementById('inputHargaBeli').value) || 0;
+            const ongkir = parseInt(document.getElementById('pilihZona').value) || 0;
+            const total = hargaBeli + ongkir;
+
+            document.getElementById('inputOngkir').value = ongkir;
+            document.getElementById('inputTotalTagihan').value = total;
+
+            document.getElementById('labelOngkir').innerText = 'Rp ' + ongkir.toLocaleString('id-ID');
+            document.getElementById('labelTotal').innerText = 'Rp ' + total.toLocaleString('id-ID');
+        }    
     </script>
 </body>
 </html>

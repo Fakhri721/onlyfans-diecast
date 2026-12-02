@@ -193,6 +193,9 @@ if (isset($_GET['bid_action']) && isset($_GET['id_bid'])) {
                 </div>
 
                 <a href="admin_chat.php" class="btn btn-outline-primary rounded-pill fw-bold px-4"><i class="fa-solid fa-comments me-2"></i> Buka Pesan</a>
+                <a href="admin_spk.php" class="btn btn-primary rounded-pill fw-bold">
+                <i class="fa-solid fa-ranking-star me-2"></i> SPK Prioritas Lelang
+                </a>
                 <a href="index.php" class="btn btn-dark rounded-pill fw-bold px-4"><i class="fa-solid fa-arrow-left me-2"></i> Kembali</a>
             </div>
         </div>

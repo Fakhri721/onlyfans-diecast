@@ -2,7 +2,6 @@
 session_start();
 require 'koneksi.php';
 
-// Pastikan yang akses beneran user login
 if (!isset($_SESSION['is_logged_in']) || $_SERVER['REQUEST_METHOD'] != 'POST') {
     header("Location: index.php");
     exit;
@@ -10,44 +9,43 @@ if (!isset($_SESSION['is_logged_in']) || $_SERVER['REQUEST_METHOD'] != 'POST') {
 
 $id_user = $_SESSION['id_user'];
 $id_produk = mysqli_real_escape_string($koneksi, $_POST['id_produk']);
-$harga_beli = mysqli_real_escape_string($koneksi, $_POST['harga_beli']);
+$harga_beli = (int) $_POST['harga_beli'];
+$ongkir = isset($_POST['ongkir']) ? (int) $_POST['ongkir'] : 10000;
+$total_tagihan = $harga_beli + $ongkir;
+
 $alamat = mysqli_real_escape_string($koneksi, $_POST['alamat']);
-
-// Tangkap pilihan kurir, default JNT kalau error
-$kurir = isset($_POST['kurir']) ? mysqli_real_escape_string($koneksi, $_POST['kurir']) : 'JNT';
-
-// Pembayaran otomatis QRIS
+$kurir = 'JNT';
 $pembayaran = 'QRIS (Gischa Nurlaila)';
 $tanggal = date('Y-m-d H:i:s'); 
 
 // Bikin Nomor Invoice Otomatis
 $no_invoice = "INV-" . date('Ymd') . "-" . rand(1000, 9999);
 
-// Simpan ke database
+// Simpan ke database dengan status langsung 'Menunggu Pembayaran'
+// Catatan: Jika di tabel transactions lu ada kolom 'ongkir', bisa ditambahkan ke query INSERT di bawah
 $query = mysqli_query($koneksi, "
-    INSERT INTO transactions (no_invoice, id_user, id_produk, tanggal_transaksi, harga_beli, status, alamat_pengiriman, kurir, metode_pembayaran) 
-    VALUES ('$no_invoice', '$id_user', '$id_produk', '$tanggal', '$harga_beli', 'Menunggu Konfirmasi', '$alamat', '$kurir', '$pembayaran')
+    INSERT INTO transactions (no_invoice, id_user, id_produk, tanggal_transaksi, harga_beli, total_tagihan, status, alamat_pengiriman, kurir, metode_pembayaran) 
+    VALUES ('$no_invoice', '$id_user', '$id_produk', '$tanggal', '$harga_beli', '$total_tagihan', 'Menunggu Pembayaran', '$alamat', '$kurir', '$pembayaran')
 ");
 
 if ($query) {
-    // ==========================================
-    // 1. CARI NAMA PRODUK DULU KE DATABASE
-    // ==========================================
+    $id_transaksi_baru = mysqli_insert_id($koneksi);
+
+    // Ambil nama produk buat notifikasi WA
     $q_produk = mysqli_query($koneksi, "SELECT nama_produk FROM products WHERE id_produk = '$id_produk'");
     $data_produk = mysqli_fetch_assoc($q_produk);
-    $nama_produk = $data_produk['nama_produk'] ?? 'Barang Diecast'; // Fallback kalau kosong
+    $nama_produk = $data_produk['nama_produk'] ?? 'Barang Diecast';
 
-    // ==========================================
-    // 2. NOTIFIKASI KE WHATSAPP ADMIN (CHECKOUT)
-    // ==========================================
-    $nomor_wa_admin = '081284684610'; // Nomor lu
-    $token_fonnte = 'm4dZqvRqT1VTbCpaot6N'; 
+    // Notifikasi WhatsApp ke Admin
+    $nomor_wa_admin = '081284684610';
+    $token_fonnte = 'm4dZqvRqT1VTbCpaot6N';
+    $formatTotal = "Rp " . number_format($total_tagihan, 0, ',', '.');
     
-    $pesanWA_Checkout = "🚨 *PESANAN BARU MASUK* 🚨\n\n";
-    $pesanWA_Checkout .= "Ada orderan baru nih masuk ke Onlyfans Diecast!\n\n";
+    $pesanWA_Checkout = "🚨 *CHECKOUT BARU (J&T EXPRESS)* 🚨\n\n";
     $pesanWA_Checkout .= "📦 *Barang:* " . $nama_produk . "\n";
-    $pesanWA_Checkout .= "🚦 *Status:* Menunggu Input Ongkir\n\n";
-    $pesanWA_Checkout .= "Buruan cek Dashboard Admin buat nge-set nominal ongkirnya biar pembeli bisa bayar cuy!";
+    $pesanWA_Checkout .= "🚚 *Kurir:* J&T Express\n";
+    $pesanWA_Checkout .= "💰 *Total Tagihan:* " . $formatTotal . "\n";
+    $pesanWA_Checkout .= "🚦 *Status:* Menunggu Pembayaran QRIS dari Pembeli";
 
     $curl = curl_init();
     curl_setopt_array($curl, array(
@@ -59,7 +57,7 @@ if ($query) {
       CURLOPT_FOLLOWLOCATION => true,
       CURLOPT_HTTP_VERSION => CURL_HTTP_VERSION_1_1,
       CURLOPT_CUSTOMREQUEST => 'POST',
-      CURLOPT_SSL_VERIFYPEER => false, // Biar lancar di localhost XAMPP
+      CURLOPT_SSL_VERIFYPEER => false,
       CURLOPT_POSTFIELDS => array(
         'target' => $nomor_wa_admin,
         'message' => $pesanWA_Checkout
@@ -72,9 +70,10 @@ if ($query) {
     curl_exec($curl);
     curl_close($curl);
 
+    // Langsung lempar ke halaman invoice/QRIS tanpa nunggu admin!
     echo "<script>
-        alert('Mantap! Pesanan lu masuk antrean. Tunggu Admin ngitung ongkirnya ya!');
-        window.location.href = 'riwayat.php';
+        alert('Checkout berhasil! Silakan scan QRIS dan upload bukti pembayaran.');
+        window.location.href = 'invoice.php?id=$id_transaksi_baru';
     </script>";
 } else {
     echo "<script>
