@@ -147,7 +147,7 @@ if (!$transaksi) {
                             <div class="p-3 border rounded-4 bg-light shadow-sm">
                                 <h6 class="fw-bold mb-3 text-muted">Scan QRIS Untuk Bayar</h6>
                                 <img src="img/qris_pembayaran.png" alt="QRIS" class="img-fluid rounded border p-2 mb-2 bg-white" style="max-width: 200px;">
-                                <div class="badge bg-dark d-block mx-auto" style="width: fit-content;">a.n. Gischa Nurlaila</div>
+                                <div class="badge bg-dark d-block mx-auto" style="width: fit-content;">a.n. OF Diecast</div>
                             </div>
                         </div>
                         

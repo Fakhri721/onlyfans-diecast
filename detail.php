@@ -75,9 +75,9 @@ if (isset($_SESSION['id_user'])) {
         <hr class="mx-3 my-4 text-muted">
 
         <div class="px-4 mb-2 text-muted small fw-bold">AKTIVITAS GUE</div>
-<a href="watchlist.php" class="sidebar-link"><i class="fa-solid fa-heart"></i> Watchlist</a>
-<a href="tawaran_nego.php" class="sidebar-link"><i class="fa-solid fa-handshake"></i> Tawaran Nego</a>
-<a href="riwayat.php" class="sidebar-link"><i class="fa-solid fa-clock-rotate-left"></i> Riwayat Belanja</a>
+        <a href="watchlist.php" class="sidebar-link"><i class="fa-solid fa-heart"></i> Watchlist</a>
+        <a href="tawaran_nego.php" class="sidebar-link"><i class="fa-solid fa-handshake"></i> Tawaran Nego</a>
+        <a href="riwayat.php" class="sidebar-link"><i class="fa-solid fa-clock-rotate-left"></i> Riwayat Belanja</a>
         
         <div class="position-fixed bottom-0 p-3 border-top bg-light" style="width: 249px; z-index: 1001;">
             <div class="d-flex align-items-center">
@@ -182,6 +182,7 @@ if (isset($_SESSION['id_user'])) {
         </div>
     </div>
 
+    <!-- MODAL CHECKOUT OTOMATIS J&T EXPRESS -->
     <div class="modal fade" id="checkoutModal" tabindex="-1" aria-hidden="true">
         <div class="modal-dialog modal-dialog-centered">
             <div class="modal-content border-0 shadow-lg rounded-4">
@@ -196,7 +197,6 @@ if (isset($_SESSION['id_user'])) {
                         <input type="hidden" name="harga_beli" id="inputHargaBeli" value="<?= $produk['harga_lowest_ask']; ?>">
                         <input type="hidden" name="kurir" value="JNT">
                         <input type="hidden" name="ongkir" id="inputOngkir" value="0">
-                        <input type="hidden" name="total_tagihan" id="inputTotalTagihan" value="<?= $produk['harga_lowest_ask']; ?>">
 
                         <div class="mb-3">
                             <label class="form-label fw-bold small text-muted">Barang yang dibeli</label>
@@ -214,7 +214,7 @@ if (isset($_SESSION['id_user'])) {
                         </div>
 
                         <div class="mb-4">
-                            <label class="form-label fw-bold small text-muted">Zona Wilayah Tujuan (Hitung Ongkir Otomatis)</label>
+                            <label class="form-label fw-bold small text-muted">Zona Wilayah Tujuan (Ongkir Otomatis)</label>
                             <select id="pilihZona" class="form-select bg-light border-0 fw-semibold" onchange="hitungTotalCheckout()" required>
                                 <option value="" disabled selected>Pilih zona tujuan pengiriman...</option>
                                 <option value="10000">Jabodetabek — Rp 10.000</option>
@@ -233,7 +233,7 @@ if (isset($_SESSION['id_user'])) {
                                 <span id="labelOngkir" class="fw-bold text-primary">Pilih zona dulu</span>
                             </div>
                             <div class="d-flex justify-content-between align-items-center">
-                                <span class="fw-bold text-dark">Total Bayar:</span>
+                                <span class="fw-bold text-dark">Total Bayar QRIS:</span>
                                 <span id="labelTotal" class="fs-5 fw-bold text-success">Rp <?= number_format($produk['harga_lowest_ask'], 0, ',', '.'); ?></span>
                             </div>
                         </div>
@@ -246,7 +246,8 @@ if (isset($_SESSION['id_user'])) {
             </div>
         </div>
     </div>
-
+    
+    <!-- MODAL PLACE BID / NEGO -->
     <div class="modal fade" id="bidModal" tabindex="-1" aria-hidden="true">
       <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content rounded-4 border-0 shadow-lg">
@@ -319,25 +320,29 @@ if (isset($_SESSION['id_user'])) {
             }
         });
 
-        function toggleChat() { 
-            document.getElementById('chatBox').classList.toggle('show'); 
-            loadChat(); // Panggil chat pas box dibuka
+        // Hitung otomatis ongkir J&T & total bayar di modal BUY NOW
+        function hitungTotalCheckout() {
+            const hargaBeli = parseInt(document.getElementById('inputHargaBeli').value) || 0;
+            const ongkir = parseInt(document.getElementById('pilihZona').value) || 0;
+            const total = hargaBeli + ongkir;
+
+            document.getElementById('inputOngkir').value = ongkir;
+            document.getElementById('labelOngkir').innerText = 'Rp ' + ongkir.toLocaleString('id-ID');
+            document.getElementById('labelTotal').innerText = 'Rp ' + total.toLocaleString('id-ID');
         }
 
-        // ==========================================
-        // FITUR CHAT REAL-TIME KE DATABASE
-        // ==========================================
+        function toggleChat() { 
+            document.getElementById('chatBox').classList.toggle('show'); 
+            loadChat();
+        }
 
-        // Auto-load chat setiap 2 detik
         setInterval(loadChat, 2000);
 
         function loadChat() {
-            // Narik data dari fetch_chat.php
             fetch('fetch_chat.php')
             .then(response => response.text())
             .then(data => {
                 const chatBody = document.getElementById('chatBody');
-                // Cek kalau ada chat baru aja kita scroll ke bawah
                 if(chatBody.innerHTML !== data && data.trim() !== '') {
                     chatBody.innerHTML = data;
                     chatBody.scrollTop = chatBody.scrollHeight;
@@ -353,11 +358,10 @@ if (isset($_SESSION['id_user'])) {
             const formData = new FormData();
             formData.append('message', input.value);
 
-            // Nembak data ke send_chat.php
             fetch('send_chat.php', { method: 'POST', body: formData })
             .then(() => {
                 input.value = '';
-                loadChat(); // Refresh chat langsung setelah kirim
+                loadChat();
             });
         }
         
@@ -375,7 +379,6 @@ if (isset($_SESSION['id_user'])) {
             formData.append('nilai_bid', angkaInput);
             formData.append('nama_produk', namaProduk);
 
-            // Nembak data nego ke proses_bid.php via API Fetch
             fetch('proses_bid.php', { method: 'POST', body: formData })
             .then(response => response.text())
             .then(res => {
@@ -383,24 +386,12 @@ if (isset($_SESSION['id_user'])) {
                     document.getElementById('closeBidModal').click();
                     document.getElementById('chatBox').classList.add('show');
                     document.getElementById('angkaNego').value = '';
-                    loadChat(); // Refresh chat biar teks tawarannya langsung nongol
+                    loadChat();
                 } else {
                     alert("Sistem Error: " + res);
                 }
             });
         }
-
-    function hitungTotalCheckout() {
-            const hargaBeli = parseInt(document.getElementById('inputHargaBeli').value) || 0;
-            const ongkir = parseInt(document.getElementById('pilihZona').value) || 0;
-            const total = hargaBeli + ongkir;
-
-            document.getElementById('inputOngkir').value = ongkir;
-            document.getElementById('inputTotalTagihan').value = total;
-
-            document.getElementById('labelOngkir').innerText = 'Rp ' + ongkir.toLocaleString('id-ID');
-            document.getElementById('labelTotal').innerText = 'Rp ' + total.toLocaleString('id-ID');
-        }    
     </script>
 </body>
 </html>

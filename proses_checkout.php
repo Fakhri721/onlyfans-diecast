@@ -15,14 +15,11 @@ $total_tagihan = $harga_beli + $ongkir;
 
 $alamat = mysqli_real_escape_string($koneksi, $_POST['alamat']);
 $kurir = 'JNT';
-$pembayaran = 'QRIS (Gischa Nurlaila)';
+$pembayaran = 'QRIS (OF Diecast)';
 $tanggal = date('Y-m-d H:i:s'); 
-
-// Bikin Nomor Invoice Otomatis
 $no_invoice = "INV-" . date('Ymd') . "-" . rand(1000, 9999);
 
-// Simpan ke database dengan status langsung 'Menunggu Pembayaran'
-// Catatan: Jika di tabel transactions lu ada kolom 'ongkir', bisa ditambahkan ke query INSERT di bawah
+// Simpan transaksi langsung dengan status 'Menunggu Pembayaran'
 $query = mysqli_query($koneksi, "
     INSERT INTO transactions (no_invoice, id_user, id_produk, tanggal_transaksi, harga_beli, total_tagihan, status, alamat_pengiriman, kurir, metode_pembayaran) 
     VALUES ('$no_invoice', '$id_user', '$id_produk', '$tanggal', '$harga_beli', '$total_tagihan', 'Menunggu Pembayaran', '$alamat', '$kurir', '$pembayaran')
@@ -30,6 +27,15 @@ $query = mysqli_query($koneksi, "
 
 if ($query) {
     $id_transaksi_baru = mysqli_insert_id($koneksi);
+
+    // Jika checkout berasal dari tawaran nego yang disetujui, tandai bid sudah dicheckout
+    if (isset($_POST['is_nego']) && $_POST['is_nego'] == '1') {
+        mysqli_query($koneksi, "
+            UPDATE bids 
+            SET status = 'Dicheckout' 
+            WHERE id_user = '$id_user' AND id_produk = '$id_produk' AND status = 'Disetujui'
+        ");
+    }
 
     // Ambil nama produk buat notifikasi WA
     $q_produk = mysqli_query($koneksi, "SELECT nama_produk FROM products WHERE id_produk = '$id_produk'");
@@ -40,12 +46,13 @@ if ($query) {
     $nomor_wa_admin = '081284684610';
     $token_fonnte = 'm4dZqvRqT1VTbCpaot6N';
     $formatTotal = "Rp " . number_format($total_tagihan, 0, ',', '.');
+    $labelJenis = (isset($_POST['is_nego']) && $_POST['is_nego'] == '1') ? " (DEAL NEGO)" : "";
     
-    $pesanWA_Checkout = "🚨 *CHECKOUT BARU (J&T EXPRESS)* 🚨\n\n";
+    $pesanWA_Checkout = "🚨 *CHECKOUT BARU" . $labelJenis . "* 🚨\n\n";
     $pesanWA_Checkout .= "📦 *Barang:* " . $nama_produk . "\n";
     $pesanWA_Checkout .= "🚚 *Kurir:* J&T Express\n";
     $pesanWA_Checkout .= "💰 *Total Tagihan:* " . $formatTotal . "\n";
-    $pesanWA_Checkout .= "🚦 *Status:* Menunggu Pembayaran QRIS dari Pembeli";
+    $pesanWA_Checkout .= "🚦 *Status:* Menunggu Pembayaran QRIS";
 
     $curl = curl_init();
     curl_setopt_array($curl, array(
@@ -70,7 +77,6 @@ if ($query) {
     curl_exec($curl);
     curl_close($curl);
 
-    // Langsung lempar ke halaman invoice/QRIS tanpa nunggu admin!
     echo "<script>
         alert('Checkout berhasil! Silakan scan QRIS dan upload bukti pembayaran.');
         window.location.href = 'invoice.php?id=$id_transaksi_baru';
